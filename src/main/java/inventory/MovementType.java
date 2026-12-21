@@ -1,4 +1,4 @@
-package src.main.inventory;
+package inventory;
 
 public enum MovementType {
     RECEIVE,
