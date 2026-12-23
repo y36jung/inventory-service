@@ -15,7 +15,7 @@ public class InMemoryInventoryService implements InventoryService {
     private final List<StockMovement> history = new ArrayList<>();
 
     private void assertStockLevelHasSKU(String sku) {
-        if (!stockLevel.containsKey(sku)) throw new IllegalStateException("sku: %s does not exist in stockLevel".formatted(sku));
+        if (!stockLevel.containsKey(sku)) throw new ProductNotFoundException("Product with sku: %s does not exist".formatted(sku));
     }
 
     // WRITE OPERATIONS
@@ -52,7 +52,7 @@ public class InMemoryInventoryService implements InventoryService {
         // Check sku existence
         assertStockLevelHasSKU(sku);
         int currentLevel = stockLevel.get(sku);
-        if (currentLevel-quantity < 0) throw new IllegalStateException("quantity: %d cannot exceed the current stock level. Current stock level: %d".formatted(quantity, currentLevel));
+        if (currentLevel-quantity < 0) throw new InsufficientStockException(quantity, currentLevel, sku);
 
         // Get update time and stockmovement log
         Instant now = Instant.now();
