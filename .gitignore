@@ -1,4 +1,5 @@
 # Java compiler outputs
 out/
+target/
 
 .DS_Store
