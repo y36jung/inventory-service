@@ -85,6 +85,7 @@ The other endpoints reuse these and add `INVALID_QUANTITY` (must be 1 to 1,000,0
 - **Repeated receipts:** the app creates one unique `requestKey` per delivery and sends the same key on every retry. The key is saved with the history entry, and the database's unique rule stops it being saved twice.
   - A repeat changes nothing and returns success with the current stock.
   - The same key with a different product or quantity is rejected with `REQUEST_KEY_REUSED`.
+  - If two products use the same key at the same moment, the database refuses one, and it gets `INTERNAL_ERROR`. This is too rare to handle separately, and the stock stays correct.
 - **Correcting:** the client sends back the version it saw. The service rejects the correction if the version has changed, including during the request.
 - Every stock change, including a receipt, increases the version.
 - A correction that matches the current count is still saved, with a change of 0. Staff can use this to add a note they missed.

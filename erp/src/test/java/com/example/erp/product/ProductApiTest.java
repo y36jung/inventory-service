@@ -164,13 +164,4 @@ class ProductApiTest extends IntegrationTest {
         }
         return body;
     }
-
-    private static void expectError(RestTestClient.ResponseSpec response, int status, String code, String field) {
-        var body = response.expectStatus().isEqualTo(status).expectBody().jsonPath("$.code").isEqualTo(code);
-        if (field == null) {
-            body.jsonPath("$.field").doesNotExist();
-        } else {
-            body.jsonPath("$.field").isEqualTo(field);
-        }
-    }
 }

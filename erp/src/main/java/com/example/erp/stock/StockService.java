@@ -1,8 +1,12 @@
 package com.example.erp.stock;
 
+import com.example.erp.common.ApiException;
+import com.example.erp.common.ErrorCode;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
 
 /** The only class that changes stock. Every change saves a history entry in the same transaction. */
 @Service
@@ -21,5 +25,44 @@ public class StockService {
     public void startAtZero(Long productId, String userId) {
         stock.save(new Stock(productId));
         history.save(StockHistory.productCreated(productId, userId));
+    }
+
+    @Transactional(readOnly = true)
+    public StockResponse see(long productId) {
+        return StockResponse.from(stock.findById(productId).orElseThrow(StockService::productNotFound));
+    }
+
+    /** Simultaneous receipts for one product wait their turn. A retry with the same key changes nothing. */
+    @Transactional
+    public StockResponse receive(long productId, ReceiveStockRequest request, String userId) {
+        int quantity = StockRules.checkQuantity(request.quantity());
+        String requestKey = StockRules.checkRequestKey(request.requestKey());
+        String reason = StockRules.checkReceiptReason(request.reason());
+
+        Stock current = stock.findAndLock(productId).orElseThrow(StockService::productNotFound);
+
+        // Look for a repeat only after getting the lock, so a retry sent at the same moment is seen too.
+        Optional<StockHistory> earlier = history.findByRequestKey(requestKey);
+        if (earlier.isPresent()) {
+            if (!earlier.get().isReceiptOf(productId, quantity)) {
+                throw requestKeyReused();
+            }
+            return StockResponse.from(current);
+        }
+
+        current.receive(quantity);
+        stock.saveAndFlush(current);
+        history.save(StockHistory.received(current, quantity, reason, userId, requestKey));
+        return StockResponse.from(current);
+    }
+
+    /** Every product has a stock row, so no row means no product. */
+    private static ApiException productNotFound() {
+        return new ApiException(ErrorCode.PRODUCT_NOT_FOUND, "This product doesn't exist.");
+    }
+
+    private static ApiException requestKeyReused() {
+        return new ApiException(ErrorCode.REQUEST_KEY_REUSED,
+                "This request key was already used for a different receipt.", "requestKey");
     }
 }

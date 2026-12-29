@@ -30,4 +30,26 @@ class Stock {
         this.stockCount = 0;
         this.lastUpdated = Timestamps.now();
     }
+
+    void receive(int quantity) {
+        // addExact fails instead of wrapping round to a negative number.
+        this.stockCount = Math.addExact(stockCount, quantity);
+        this.lastUpdated = Timestamps.now();
+    }
+
+    Long getProductId() {
+        return productId;
+    }
+
+    int getStockCount() {
+        return stockCount;
+    }
+
+    Long getVersion() {
+        return version;
+    }
+
+    Instant getLastUpdated() {
+        return lastUpdated;
+    }
 }

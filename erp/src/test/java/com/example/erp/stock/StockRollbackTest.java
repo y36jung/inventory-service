@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.client.RestTestClient;
 
 import java.util.Map;
 
@@ -28,17 +29,35 @@ class StockRollbackTest extends IntegrationTest {
         when(history.save(any())).thenThrow(new IllegalStateException("history failed"));
         int stockRowsBefore = countStockRows();
 
-        api.post().uri("/v1/products")
-                .header("X-User-Id", "staff-1")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("sku", "ROLLBACK-1", "name", "Hammer"))
-                .exchange()
+        post("/v1/products", Map.of("sku", "ROLLBACK-1", "name", "Hammer"))
                 .expectStatus().isEqualTo(500);
 
         verify(history).save(any());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM products WHERE sku = 'ROLLBACK-1'", Integer.class))
                 .isZero();
         assertThat(countStockRows()).isEqualTo(stockRowsBefore);
+    }
+
+    @Test
+    void receiptIsNotSavedIfItsHistoryFails() {
+        post("/v1/products", Map.of("sku", "ROLLBACK-2", "name", "Hammer")).expectStatus().isCreated();
+        long id = jdbc.queryForObject("SELECT product_id FROM products WHERE sku = 'ROLLBACK-2'", Long.class);
+        when(history.save(any())).thenThrow(new IllegalStateException("history failed"));
+
+        post("/v1/products/" + id + "/receipts", Map.of("quantity", 5, "requestKey", "rollback-2"))
+                .expectStatus().isEqualTo(500);
+
+        assertThat(jdbc.queryForMap("SELECT stock_count, version FROM stock WHERE product_id = ?", id))
+                .containsEntry("stock_count", 0)
+                .containsEntry("version", 0L);
+    }
+
+    private RestTestClient.ResponseSpec post(String path, Map<String, Object> body) {
+        return api.post().uri(path)
+                .header("X-User-Id", "staff-1")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .exchange();
     }
 
     private int countStockRows() {

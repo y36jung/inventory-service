@@ -4,6 +4,7 @@ import com.example.erp.common.ApiException;
 import com.example.erp.common.ErrorCode;
 
 import java.util.Locale;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 /** Checks product values before anything is saved. The database has the same rules as a safety net. */
@@ -17,11 +18,16 @@ final class ProductRules {
 
     /** Returns the SKU in capitals, which is the only form we store. */
     static String checkSku(String sku) {
+        return normalizeSku(sku).orElseThrow(() ->
+                new ApiException(ErrorCode.INVALID_PRODUCT, "The SKU must be 1 to 64 letters, numbers or dashes.", "sku"));
+    }
+
+    /** Empty if this could never be one of our SKUs. */
+    static Optional<String> normalizeSku(String sku) {
         if (sku == null || !SKU.matcher(sku).matches()) {
-            throw new ApiException(ErrorCode.INVALID_PRODUCT,
-                    "The SKU must be 1 to 64 letters, numbers or dashes.", "sku");
+            return Optional.empty();
         }
-        return sku.toUpperCase(Locale.ROOT);
+        return Optional.of(sku.toUpperCase(Locale.ROOT));
     }
 
     static String checkName(String name) {
