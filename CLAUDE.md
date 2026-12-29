@@ -102,6 +102,6 @@ When a ticket closes, give a short evaluation in plain sentences:
 
 Also note: proposal review rounds, findings in the first review, how many times the build stopped for an undecided decision (fewer is better), and which edge cases he caught himself vs. which were caught for him. Compare with the previous ticket (up / down / flat).
 
-His known weakness: he plans well when an interviewer is asking questions, but on open-ended work he starts building and discovers edge cases and decisions mid-way. Weight **Planning** heavily, and count every build stop caused by an undecided decision.
+Weight **Planning** heavily, and count every build stop caused by an undecided decision.
 
 After the evaluation, append the entry to `PROGRESS.md` (create it if missing). Read `PROGRESS.md` before each evaluation to compare against earlier tickets.
