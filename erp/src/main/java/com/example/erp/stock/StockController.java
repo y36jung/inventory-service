@@ -30,4 +30,11 @@ class StockController {
                           @RequestBody ReceiveStockRequest request) {
         return stockService.receive(productId, request, UserId.require(userId));
     }
+
+    @PostMapping("/corrections")
+    StockResponse correct(@RequestHeader(name = UserId.HEADER, required = false) String userId,
+                          @PathVariable long productId,
+                          @RequestBody CorrectStockRequest request) {
+        return stockService.correct(productId, request, UserId.require(userId));
+    }
 }
