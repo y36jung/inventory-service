@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: erp
+  datasource:
+    # No defaults on purpose. If one is missing, startup fails when connecting to the database.
+    # "password authentication failed" usually means DB_PASSWORD is missing or wrong.
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    # Fails at startup if our classes don't match the tables. Never changes the tables.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false

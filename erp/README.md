@@ -2,15 +2,25 @@
 
 The Spring Boot ERP service, built through the tickets in [TICKETS.md](../TICKETS.md). See the [Ticket 0 design](docs/ticket-0-design.md) for how it works and why.
 
-## Set up the database
+## Run everything
 
 You need Docker. From this folder, run:
 
 ```
-docker compose up
+docker compose up --build
 ```
 
-This starts PostgreSQL on port 5433 and applies any new migrations. If the port is taken, choose another: `DB_PORT=5440 docker compose up`.
+This starts PostgreSQL on port 5433, applies any new migrations, then starts the service at http://localhost:8080. If a port is taken, set `DB_PORT` or `SERVICE_PORT`, for example `DB_PORT=5440 docker compose up --build`.
+
+## Run the tests
+
+You need Java 17, and Docker must be running:
+
+```
+./mvnw test
+```
+
+The tests start their own temporary PostgreSQL, so your local data isn't touched.
 
 ## Check the database rules
 
