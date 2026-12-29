@@ -35,6 +35,7 @@ One service and one database. At 10k products, nothing more is justified until m
 - Every history field is required, except `request_key`, which only receipts have. For creation, the service fills in the reason. For receipts, it uses "Received stock" if none is sent.
 - `reason` is limited to 500 characters.
 - Mistakes are fixed with a new entry. Existing entries are never changed.
+- History has an index on `(product_id, history_id)`, so finding one product's entries doesn't mean reading everyone else's. The cost is slightly slower inserts. See the [measurements](performance.md).
 
 ## Endpoints
 
@@ -148,7 +149,7 @@ Tests go through the API to a temporary PostgreSQL container (Testcontainers), b
 ## Performance baseline
 
 - Load test with k6 against 10k products and 1M history entries.
-- Measure see stock, receive and correct separately, then a mix of 90% reads, 8% receipts and 2% corrections.
+- Measure see stock, receive, correct and view history separately, then a mix of 90% reads, 8% receipts and 2% corrections.
 - Record throughput and p95. Target: 500 requests/second with p95 under 200 ms.
 
 ## Build steps

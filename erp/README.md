@@ -34,6 +34,14 @@ The tests start their own temporary PostgreSQL, so your local data isn't touched
 
 This uses a temporary database, so your local data isn't touched.
 
+## Measure performance
+
+```
+./scripts/measure.sh
+```
+
+This takes about 2 minutes and uses temporary data. The [baseline](docs/performance.md) has the results so far.
+
 ## Change the schema
 
 Add a new file to `db/migration`, such as `V3__add_product_description.sql`. Never edit a migration that has already run, because Flyway will refuse to continue.
