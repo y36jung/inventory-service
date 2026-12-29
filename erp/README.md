@@ -1,6 +1,10 @@
 # ERP service
 
-The Spring Boot ERP service, built through the tickets in [TICKETS.md](../TICKETS.md). See the [Ticket 0 design](docs/ticket-0-design.md) for how it works and why.
+The Spring Boot ERP service, built through the tickets in [TICKETS.md](../TICKETS.md).
+
+- [API docs](docs/api.md): for teams building apps on this service
+- [Guide for engineers](docs/guide.md): how the code is organised, and the rules for changing it
+- [Ticket 0 design](docs/ticket-0-design.md): what we decided and why
 
 ## Run everything
 
