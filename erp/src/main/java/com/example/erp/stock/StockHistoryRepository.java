@@ -1,0 +1,9 @@
+package com.example.erp.stock;
+
+import org.springframework.data.repository.Repository;
+
+/** Add-only, so it offers no way to delete. JpaRepository would include delete methods. */
+interface StockHistoryRepository extends Repository<StockHistory, Long> {
+
+    StockHistory save(StockHistory entry);
+}
