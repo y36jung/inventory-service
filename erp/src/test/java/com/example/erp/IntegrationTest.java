@@ -47,6 +47,20 @@ public abstract class IntegrationTest {
 
     @BeforeEach
     void createClient() {
-        api = RestTestClient.bindToServer().baseUrl("http://localhost:" + port).build();
+        api = RestTestClient.bindToServer().baseUrl(url("")).build();
+    }
+
+    protected String url(String path) {
+        return "http://localhost:" + port + path;
+    }
+
+    /** Pass null for field when no single field is at fault. */
+    protected static void expectError(RestTestClient.ResponseSpec response, int status, String code, String field) {
+        var body = response.expectStatus().isEqualTo(status).expectBody().jsonPath("$.code").isEqualTo(code);
+        if (field == null) {
+            body.jsonPath("$.field").doesNotExist();
+        } else {
+            body.jsonPath("$.field").isEqualTo(field);
+        }
     }
 }

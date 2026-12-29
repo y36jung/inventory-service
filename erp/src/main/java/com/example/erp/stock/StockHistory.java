@@ -44,4 +44,22 @@ class StockHistory {
         entry.createdAt = Timestamps.now();
         return entry;
     }
+
+    /** Pass the stock after the receipt, so the entry records the resulting count. */
+    static StockHistory received(Stock updated, int quantity, String reason, String userId, String requestKey) {
+        StockHistory entry = new StockHistory();
+        entry.productId = updated.getProductId();
+        entry.movementType = MovementType.RECEIVED;
+        entry.quantityChange = quantity;
+        entry.resultingCount = updated.getStockCount();
+        entry.reason = reason;
+        entry.changedBy = userId;
+        entry.createdAt = updated.getLastUpdated();
+        entry.requestKey = requestKey;
+        return entry;
+    }
+
+    boolean isReceiptOf(long productId, int quantity) {
+        return this.productId == productId && this.quantityChange == quantity;
+    }
 }

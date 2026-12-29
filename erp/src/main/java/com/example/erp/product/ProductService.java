@@ -2,6 +2,7 @@ package com.example.erp.product;
 
 import com.example.erp.common.ApiException;
 import com.example.erp.common.ErrorCode;
+import com.example.erp.stock.StockResponse;
 import com.example.erp.stock.StockService;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -37,10 +38,22 @@ class ProductService {
     public ProductResponse rename(long productId, UpdateProductRequest request) {
         String name = ProductRules.checkName(request.name());
 
-        Product product = products.findById(productId).orElseThrow(() ->
-                new ApiException(ErrorCode.PRODUCT_NOT_FOUND, "This product doesn't exist."));
+        Product product = products.findById(productId).orElseThrow(ProductService::productNotFound);
         product.rename(name);
         return ProductResponse.from(products.save(product));
+    }
+
+    /** Finds the product by SKU, then uses the same code as seeing stock by ID. */
+    @Transactional(readOnly = true)
+    public StockResponse seeStock(String sku) {
+        Product product = ProductRules.normalizeSku(sku)
+                .flatMap(products::findBySku)
+                .orElseThrow(ProductService::productNotFound);
+        return stockService.see(product.getProductId());
+    }
+
+    private static ApiException productNotFound() {
+        return new ApiException(ErrorCode.PRODUCT_NOT_FOUND, "This product doesn't exist.");
     }
 
     /**
