@@ -1,0 +1,38 @@
+# Local development only. The default passwords are public, so never use them elsewhere.
+name: erp
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: inventory
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:-localdev-admin}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # Checks over TCP because the image's temporary setup server only listens on a socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "admin", "-d", "inventory"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Runs any new migrations as admin, then exits.
+  migrate:
+    image: flyway/flyway:11
+    command: migrate
+    environment:
+      FLYWAY_URL: jdbc:postgresql://db:5432/inventory
+      FLYWAY_USER: admin
+      FLYWAY_PASSWORD: ${DB_ADMIN_PASSWORD:-localdev-admin}
+      FLYWAY_PLACEHOLDERS_USER_APP_PASSWORD: ${DB_APP_PASSWORD:-localdev-app}
+    volumes:
+      - ./db/migration:/flyway/sql:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
