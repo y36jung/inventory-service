@@ -5,6 +5,10 @@ import org.springframework.http.HttpStatus;
 /** Codes that client apps read. Renaming or removing one is a breaking API change. */
 public enum ErrorCode {
     INVALID_REQUEST(HttpStatus.BAD_REQUEST),
+    USER_ID_REQUIRED(HttpStatus.BAD_REQUEST),
+    INVALID_PRODUCT(HttpStatus.BAD_REQUEST),
+    PRODUCT_NOT_FOUND(HttpStatus.NOT_FOUND),
+    SKU_ALREADY_EXISTS(HttpStatus.CONFLICT),
     ENDPOINT_NOT_FOUND(HttpStatus.NOT_FOUND),
     METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED),
     UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE),
