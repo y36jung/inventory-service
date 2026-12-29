@@ -59,6 +59,19 @@ class StockHistory {
         return entry;
     }
 
+    /** Pass the stock after the correction, so the entry records the resulting count. */
+    static StockHistory corrected(Stock updated, int change, String reason, String userId) {
+        StockHistory entry = new StockHistory();
+        entry.productId = updated.getProductId();
+        entry.movementType = MovementType.CORRECTED;
+        entry.quantityChange = change;
+        entry.resultingCount = updated.getStockCount();
+        entry.reason = reason;
+        entry.changedBy = userId;
+        entry.createdAt = updated.getLastUpdated();
+        return entry;
+    }
+
     boolean isReceiptOf(long productId, int quantity) {
         return this.productId == productId && this.quantityChange == quantity;
     }

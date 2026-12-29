@@ -52,6 +52,20 @@ class StockRollbackTest extends IntegrationTest {
                 .containsEntry("version", 0L);
     }
 
+    @Test
+    void correctionIsNotSavedIfItsHistoryFails() {
+        post("/v1/products", Map.of("sku", "ROLLBACK-3", "name", "Hammer")).expectStatus().isCreated();
+        long id = jdbc.queryForObject("SELECT product_id FROM products WHERE sku = 'ROLLBACK-3'", Long.class);
+        when(history.save(any())).thenThrow(new IllegalStateException("history failed"));
+
+        post("/v1/products/" + id + "/corrections", Map.of("newCount", 12, "reason", "Recounted", "version", 0))
+                .expectStatus().isEqualTo(500);
+
+        assertThat(jdbc.queryForMap("SELECT stock_count, version FROM stock WHERE product_id = ?", id))
+                .containsEntry("stock_count", 0)
+                .containsEntry("version", 0L);
+    }
+
     private RestTestClient.ResponseSpec post(String path, Map<String, Object> body) {
         return api.post().uri(path)
                 .header("X-User-Id", "staff-1")

@@ -37,6 +37,11 @@ class Stock {
         this.lastUpdated = Timestamps.now();
     }
 
+    void correctTo(int newCount) {
+        this.stockCount = newCount;
+        this.lastUpdated = Timestamps.now();
+    }
+
     Long getProductId() {
         return productId;
     }

@@ -56,6 +56,27 @@ public class StockService {
         return StockResponse.from(current);
     }
 
+    /** Rejects the correction if anything has changed the stock since the user loaded it. */
+    @Transactional
+    public StockResponse correct(long productId, CorrectStockRequest request, String userId) {
+        int newCount = StockRules.checkNewCount(request.newCount());
+        String reason = StockRules.checkCorrectionReason(request.reason());
+        long versionSeen = StockRules.checkVersion(request.version());
+
+        // The lock means nothing can change the stock between comparing versions and saving.
+        Stock current = stock.findAndLock(productId).orElseThrow(StockService::productNotFound);
+        if (current.getVersion() != versionSeen) {
+            throw new ApiException(ErrorCode.STOCK_VERSION_CONFLICT,
+                    "The stock count changed after you loaded it. Reload and check again.", "version");
+        }
+
+        int change = newCount - current.getStockCount();
+        current.correctTo(newCount);
+        stock.saveAndFlush(current);
+        history.save(StockHistory.corrected(current, change, reason, userId));
+        return StockResponse.from(current);
+    }
+
     /** Every product has a stock row, so no row means no product. */
     private static ApiException productNotFound() {
         return new ApiException(ErrorCode.PRODUCT_NOT_FOUND, "This product doesn't exist.");

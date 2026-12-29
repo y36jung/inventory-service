@@ -8,7 +8,9 @@ import java.math.BigDecimal;
 /** Checks stock values before anything is changed. */
 final class StockRules {
 
-    private static final BigDecimal MAX_QUANTITY = BigDecimal.valueOf(1_000_000);
+    private static final int MAX_QUANTITY = 1_000_000;
+    /** The largest number the stock_count column can hold. */
+    private static final int MAX_COUNT = Integer.MAX_VALUE;
     private static final int MAX_KEY_LENGTH = 100;
     private static final int MAX_REASON_LENGTH = 500;
     private static final String DEFAULT_RECEIPT_REASON = "Received stock";
@@ -17,14 +19,27 @@ final class StockRules {
     }
 
     static int checkQuantity(BigDecimal quantity) {
-        if (quantity == null
-                || quantity.compareTo(BigDecimal.ONE) < 0
-                || quantity.compareTo(MAX_QUANTITY) > 0
-                || quantity.stripTrailingZeros().scale() > 0) {
+        if (!isWholeNumber(quantity, 1, MAX_QUANTITY)) {
             throw new ApiException(ErrorCode.INVALID_QUANTITY,
                     "The quantity must be a whole number from 1 to 1,000,000.", "quantity");
         }
         return quantity.intValueExact();
+    }
+
+    static int checkNewCount(BigDecimal newCount) {
+        if (!isWholeNumber(newCount, 0, MAX_COUNT)) {
+            throw new ApiException(ErrorCode.INVALID_COUNT,
+                    "The count must be a whole number, 0 or more.", "newCount");
+        }
+        return newCount.intValueExact();
+    }
+
+    static long checkVersion(Long version) {
+        if (version == null) {
+            throw new ApiException(ErrorCode.VERSION_REQUIRED,
+                    "Send the version you got when you loaded the stock.", "version");
+        }
+        return version;
     }
 
     static String checkRequestKey(String requestKey) {
@@ -41,6 +56,13 @@ final class StockRules {
         return reason == null || reason.isBlank() ? DEFAULT_RECEIPT_REASON : checkReasonText(reason);
     }
 
+    static String checkCorrectionReason(String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new ApiException(ErrorCode.REASON_REQUIRED, "Enter a reason for the correction.", "reason");
+        }
+        return checkReasonText(reason);
+    }
+
     private static String checkReasonText(String reason) {
         if (reason.length() > MAX_REASON_LENGTH) {
             throw new ApiException(ErrorCode.REASON_TOO_LONG,
@@ -51,6 +73,13 @@ final class StockRules {
                     "The reason contains a character that can't be saved.", "reason");
         }
         return reason;
+    }
+
+    private static boolean isWholeNumber(BigDecimal value, int min, int max) {
+        return value != null
+                && value.compareTo(BigDecimal.valueOf(min)) >= 0
+                && value.compareTo(BigDecimal.valueOf(max)) <= 0
+                && value.stripTrailingZeros().scale() <= 0;
     }
 
     /** PostgreSQL can't store this character. */
