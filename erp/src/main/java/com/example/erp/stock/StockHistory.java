@@ -72,6 +72,11 @@ class StockHistory {
         return entry;
     }
 
+    StockHistoryResponse.Entry toEntry() {
+        return new StockHistoryResponse.Entry(historyId, movementType, quantityChange, resultingCount,
+                reason, changedBy, createdAt);
+    }
+
     boolean isReceiptOf(long productId, int quantity) {
         return this.productId == productId && this.quantityChange == quantity;
     }

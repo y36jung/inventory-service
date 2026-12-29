@@ -2,6 +2,7 @@ package com.example.erp.stock;
 
 import com.example.erp.common.ApiException;
 import com.example.erp.common.ErrorCode;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -75,6 +76,15 @@ public class StockService {
         stock.saveAndFlush(current);
         history.save(StockHistory.corrected(current, change, reason, userId));
         return StockResponse.from(current);
+    }
+
+    @Transactional(readOnly = true)
+    public StockHistoryResponse seeHistory(long productId, int page, int size) {
+        Pageable wanted = StockRules.checkPage(page, size);
+        if (!stock.existsById(productId)) {
+            throw productNotFound();
+        }
+        return StockHistoryResponse.from(history.findByProductIdOrderByHistoryIdDesc(productId, wanted));
     }
 
     /** Every product has a stock row, so no row means no product. */

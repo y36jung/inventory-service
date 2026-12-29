@@ -2,6 +2,8 @@ package com.example.erp.stock;
 
 import com.example.erp.common.ApiException;
 import com.example.erp.common.ErrorCode;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 
@@ -12,6 +14,7 @@ final class StockRules {
     /** The largest number the stock_count column can hold. */
     private static final int MAX_COUNT = Integer.MAX_VALUE;
     private static final int MAX_KEY_LENGTH = 100;
+    private static final int MAX_PAGE_SIZE = 100;
     private static final int MAX_REASON_LENGTH = 500;
     private static final String DEFAULT_RECEIPT_REASON = "Received stock";
 
@@ -73,6 +76,16 @@ final class StockRules {
                     "The reason contains a character that can't be saved.", "reason");
         }
         return reason;
+    }
+
+    static Pageable checkPage(int page, int size) {
+        if (page < 0) {
+            throw new ApiException(ErrorCode.INVALID_REQUEST, "The page must be 0 or more.", "page");
+        }
+        if (size < 1 || size > MAX_PAGE_SIZE) {
+            throw new ApiException(ErrorCode.INVALID_REQUEST, "The size must be from 1 to 100.", "size");
+        }
+        return PageRequest.of(page, size);
     }
 
     private static boolean isWholeNumber(BigDecimal value, int min, int max) {
