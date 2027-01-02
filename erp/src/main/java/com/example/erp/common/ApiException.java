@@ -8,15 +8,22 @@ public class ApiException extends RuntimeException {
 
     private final ErrorCode code;
     private final String field;
+    private final Long productId;
 
     public ApiException(ErrorCode code, String message) {
         this(code, message, null);
     }
 
     public ApiException(ErrorCode code, String message, String field) {
+        this(code, message, field, null);
+    }
+
+    /** Use this when one product in the request is the problem. */
+    public ApiException(ErrorCode code, String message, String field, Long productId) {
         super(message);
         this.code = code;
         this.field = field;
+        this.productId = productId;
     }
 
     public ErrorCode getCode() {
@@ -25,5 +32,9 @@ public class ApiException extends RuntimeException {
 
     public String getField() {
         return field;
+    }
+
+    public Long getProductId() {
+        return productId;
     }
 }

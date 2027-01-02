@@ -2,6 +2,7 @@ package com.example.erp.stock;
 
 import com.example.erp.common.ApiException;
 import com.example.erp.common.ErrorCode;
+import com.example.erp.common.RequestKey;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -37,7 +38,7 @@ public class StockService {
     @Transactional
     public StockResponse receive(long productId, ReceiveStockRequest request, String userId) {
         int quantity = StockRules.checkQuantity(request.quantity());
-        String requestKey = StockRules.checkRequestKey(request.requestKey());
+        String requestKey = RequestKey.require(request.requestKey());
         String reason = StockRules.checkReceiptReason(request.reason());
 
         Stock current = stock.findAndLock(productId).orElseThrow(StockService::productNotFound);
@@ -76,6 +77,29 @@ public class StockService {
         stock.saveAndFlush(current);
         history.save(StockHistory.corrected(current, change, reason, userId));
         return StockResponse.from(current);
+    }
+
+    /**
+     * Locks a product's stock until the order's transaction ends, and rejects the order if there isn't enough.
+     * Call it in ascending product ID order, or two orders could deadlock.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lockAndCheck(long productId, int quantity) {
+        Stock current = stock.findAndLock(productId).orElseThrow(() -> new ApiException(
+                ErrorCode.PRODUCT_NOT_FOUND, "This product doesn't exist.", null, productId));
+        if (current.getStockCount() < quantity) {
+            throw new ApiException(ErrorCode.INSUFFICIENT_COUNT,
+                    "There isn't enough stock for this order.", null, productId);
+        }
+    }
+
+    /** Call lockAndCheck for every product in the order first. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void takeForOrder(long productId, int quantity, long orderId, String userId) {
+        Stock current = stock.findAndLock(productId).orElseThrow(StockService::productNotFound);
+        current.take(quantity);
+        stock.saveAndFlush(current);
+        history.save(StockHistory.ordered(current, quantity, userId, orderId));
     }
 
     @Transactional(readOnly = true)

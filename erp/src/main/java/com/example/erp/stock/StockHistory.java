@@ -28,6 +28,7 @@ class StockHistory {
     private String changedBy;
     private Instant createdAt;
     private String requestKey;
+    private Long orderId;
 
     /** JPA needs an empty constructor. */
     protected StockHistory() {
@@ -69,6 +70,20 @@ class StockHistory {
         entry.reason = reason;
         entry.changedBy = userId;
         entry.createdAt = updated.getLastUpdated();
+        return entry;
+    }
+
+    /** Pass the stock after the order, so the entry records the resulting count. */
+    static StockHistory ordered(Stock updated, int quantity, String userId, long orderId) {
+        StockHistory entry = new StockHistory();
+        entry.productId = updated.getProductId();
+        entry.movementType = MovementType.ORDERED;
+        entry.quantityChange = -quantity;
+        entry.resultingCount = updated.getStockCount();
+        entry.reason = "Ordered";
+        entry.changedBy = userId;
+        entry.createdAt = updated.getLastUpdated();
+        entry.orderId = orderId;
         return entry;
     }
 
