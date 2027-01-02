@@ -8,12 +8,11 @@ import org.springframework.data.domain.Pageable;
 import java.math.BigDecimal;
 
 /** Checks stock values before anything is changed. */
-final class StockRules {
+public final class StockRules {
 
     private static final int MAX_QUANTITY = 1_000_000;
     /** The largest number the stock_count column can hold. */
     private static final int MAX_COUNT = Integer.MAX_VALUE;
-    private static final int MAX_KEY_LENGTH = 100;
     private static final int MAX_PAGE_SIZE = 100;
     private static final int MAX_REASON_LENGTH = 500;
     private static final String DEFAULT_RECEIPT_REASON = "Received stock";
@@ -22,11 +21,16 @@ final class StockRules {
     }
 
     static int checkQuantity(BigDecimal quantity) {
-        if (!isWholeNumber(quantity, 1, MAX_QUANTITY)) {
+        if (!isValidQuantity(quantity)) {
             throw new ApiException(ErrorCode.INVALID_QUANTITY,
                     "The quantity must be a whole number from 1 to 1,000,000.", "quantity");
         }
         return quantity.intValueExact();
+    }
+
+    /** Orders use this too, so a quantity means the same thing everywhere. */
+    public static boolean isValidQuantity(BigDecimal quantity) {
+        return isWholeNumber(quantity, 1, MAX_QUANTITY);
     }
 
     static int checkNewCount(BigDecimal newCount) {
@@ -43,15 +47,6 @@ final class StockRules {
                     "Send the version you got when you loaded the stock.", "version");
         }
         return version;
-    }
-
-    static String checkRequestKey(String requestKey) {
-        if (requestKey == null || requestKey.isBlank() || requestKey.length() > MAX_KEY_LENGTH
-                || hasNullCharacter(requestKey)) {
-            throw new ApiException(ErrorCode.REQUEST_KEY_REQUIRED,
-                    "Send a unique request key of 1 to 100 characters, and reuse it when retrying.", "requestKey");
-        }
-        return requestKey;
     }
 
     /** The reason is optional for receipts. */

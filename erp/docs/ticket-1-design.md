@@ -43,6 +43,7 @@ The locks are released when the transaction ends, and then the success response 
 
 - The recorded stock count is accurate. A wrong count is a data integrity issue, separate from how orders are processed. We'll revisit this if it becomes a problem for orders.
 - Orders for the most popular products cap at 500 simultaneous orders, in the busiest period.
+- Very large orders are unlikely, so there's no limit on products per order. One could slow other orders down, but can't make data wrong. We'll add a limit if it becomes an issue.
 
 ## Tables
 
