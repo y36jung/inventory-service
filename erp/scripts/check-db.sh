@@ -35,6 +35,7 @@ rejects() { # description, expected error, sql
 }
 
 HISTORY="INSERT INTO stock_history (product_id, movement_type, quantity_change, resulting_count, reason, changed_by, request_key) VALUES"
+ORDER_HISTORY="INSERT INTO stock_history (product_id, movement_type, quantity_change, resulting_count, reason, changed_by, order_id) VALUES"
 
 echo "Allowed"
 allows "add a product"          "INSERT INTO products (sku, name) VALUES ('HAMMER-01', 'Hammer')"
@@ -44,6 +45,9 @@ allows "update a stock count"   "UPDATE stock SET stock_count = 5, version = ver
 allows "add a receipt"          "$HISTORY (1, 'RECEIVED', 5, 5, 'Received stock', 'staff-1', 'abc')"
 allows "add a correction"       "$HISTORY (1, 'CORRECTED', 0, 5, 'Recounted', 'staff-1', NULL)"
 allows "read history"           "SELECT * FROM stock_history"
+allows "add an order"           "INSERT INTO orders (user_id, request_key) VALUES ('sam', 'order-1')"
+allows "add an order item"      "INSERT INTO order_items (order_id, product_id, quantity) VALUES (1, 1, 2)"
+allows "add order history"      "$ORDER_HISTORY (1, 'ORDERED', -2, 3, 'Ordered', 'sam', 1)"
 
 echo "Rejected by data rules"
 rejects "duplicate SKU"               "products_sku_key"      "INSERT INTO products (sku, name) VALUES ('HAMMER-01', 'Copy')"
@@ -56,6 +60,11 @@ rejects "repeated request key"        "stock_history_request_key_key" "$HISTORY 
 rejects "receipt without a key"       "stock_history_check"   "$HISTORY (1, 'RECEIVED', 5, 10, 'Received stock', 'staff-1', NULL)"
 rejects "blank reason"                "stock_history_reason_check" "$HISTORY (1, 'CORRECTED', 1, 6, '  ', 'staff-1', NULL)"
 rejects "reason over 500 characters"  "value too long"        "$HISTORY (1, 'CORRECTED', 1, 6, repeat('x', 501), 'staff-1', NULL)"
+rejects "repeated order"              "orders_request_key_key" "INSERT INTO orders (user_id, request_key) VALUES ('sam', 'order-1')"
+rejects "same product twice in an order" "order_items_pkey"   "INSERT INTO order_items (order_id, product_id, quantity) VALUES (1, 1, 1)"
+rejects "order quantity of 0"         "order_items_quantity_check" "INSERT INTO order_items (order_id, product_id, quantity) VALUES (1, 1, 0)"
+rejects "order history without an order" "stock_history_order_id_check" "$ORDER_HISTORY (1, 'ORDERED', -2, 3, 'Ordered', 'sam', NULL)"
+rejects "correction with an order"    "stock_history_order_id_check" "$ORDER_HISTORY (1, 'CORRECTED', -2, 3, 'Recounted', 'sam', 1)"
 
 echo "Rejected by permissions"
 rejects "edit history"             "permission denied" "UPDATE stock_history SET reason = 'edited'"
@@ -63,6 +72,8 @@ rejects "delete history"           "permission denied" "DELETE FROM stock_histor
 rejects "empty history"            "permission denied" "TRUNCATE stock_history"
 rejects "delete a product"         "permission denied" "DELETE FROM products"
 rejects "delete stock"             "permission denied" "DELETE FROM stock"
+rejects "edit an order"            "permission denied" "UPDATE orders SET user_id = 'edited'"
+rejects "edit an order item"       "permission denied" "UPDATE order_items SET quantity = 1"
 rejects "drop history"             "must be owner"     "DROP TABLE stock_history"
 rejects "create a table"           "permission denied" "CREATE TABLE sneaky (id INT)"
 
